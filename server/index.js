@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listMaterials } from './store.js'
 import { api } from './api.js'
+import { authRouter, requireAuth, seedAuth } from './auth.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
@@ -12,6 +13,8 @@ const dist = path.join(root, 'web', 'dist')
 try {
   const materials = await listMaterials()
   console.log(`[kedai] Supabase ready: ${materials.length} bahan`)
+  const seeded = await seedAuth()
+  console.log(`[kedai] auth user ${seeded.username}${seeded.seeded ? ' dibuat' : ' siap'}`)
 } catch (e) {
   console.error('[kedai] Supabase connection failed:', e.message)
 }
@@ -19,7 +22,8 @@ try {
 const app = express()
 app.disable('x-powered-by')
 app.use(express.json({ limit: '1mb' }))
-app.use('/api/v1', api)
+app.use('/api/v1/auth', authRouter)
+app.use('/api/v1', requireAuth, api)
 app.use('/api/health', (req, res) => res.json({ ok: true }))
 
 if (fs.existsSync(dist)) {
