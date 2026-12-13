@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AlertCircle, Check, Info, Package } from 'lucide-react'
 import { useToast } from '../ui/ToastProvider'
-import { api } from '../../api'
-import { containsEmoji } from '../../validation'
 
 const units = ['kg', 'gram', 'liter', 'ml', 'bungkus', 'pack', 'karung', 'piring', 'butir']
 
@@ -40,16 +38,7 @@ function formatUpdatedAt(value) {
   return `${formatted} WITA`
 }
 
-function nextMaterialId(materials) {
-  const largestId = materials.reduce((largest, material) => {
-    const number = Number(material.id.match(/^mat-(\d+)$/)?.[1] ?? 0)
-    return Math.max(largest, number)
-  }, 0)
-
-  return `mat-${String(largestId + 1).padStart(3, '0')}`
-}
-
-function MaterialForm({ mode, materials, setMaterials, material, reload }) {
+function MaterialForm({ mode, materials, saveMaterial, material }) {
   const isEdit = mode === 'edit'
   const unitLocked = isEdit && material.currentStock !== null
   const navigate = useNavigate()
@@ -74,7 +63,6 @@ function MaterialForm({ mode, materials, setMaterials, material, reload }) {
     if (!trimmedName) nextErrors.name = 'Nama bahan baku wajib diisi.'
     else if (trimmedName.length > 60) nextErrors.name = 'Nama bahan baku maksimal 60 karakter.'
     else if (duplicate) nextErrors.name = 'Nama bahan baku sudah digunakan.'
-    else if (containsEmoji(trimmedName) && trimmedName !== material?.name) nextErrors.name = 'Emoji tidak diperbolehkan pada nama bahan baku.'
 
     if (!unit) nextErrors.unit = 'Satuan wajib dipilih.'
     if (minimumStock === '' || !Number.isFinite(parsedMinimum)) {
@@ -86,17 +74,11 @@ function MaterialForm({ mode, materials, setMaterials, material, reload }) {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    try {
-      if (isEdit) {
-        await api.updateMaterial(material.id, { name: trimmedName, unit, minimumStock: parsedMinimum })
-      } else {
-        await api.createMaterial({ name: trimmedName, unit, minimumStock: parsedMinimum })
-      }
-      await reload()
-    } catch (error) {
-      notify({ type: 'error', title: 'Gagal menyimpan', message: error.message })
-      return
-    }
+    const saved = await saveMaterial(
+      { name: trimmedName, unit, minimumStock: parsedMinimum },
+      isEdit ? material.id : null,
+    )
+    if (!saved) return
 
     notify({
       type: 'success',

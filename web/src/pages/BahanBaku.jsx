@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { createPortal } from 'react-dom'
-import { api } from '../api'
 import {
   MoreVertical,
   Pencil,
@@ -64,7 +63,7 @@ function getStatusKey(status) {
   return status.toLocaleLowerCase('id-ID').replaceAll(' ', '-')
 }
 
-function BahanBaku({ materials, setMaterials, reload }) {
+function BahanBaku({ materials, archiveMaterial }) {
   const { notify } = useToast()
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('Semua Status')
@@ -157,13 +156,6 @@ function BahanBaku({ materials, setMaterials, reload }) {
 
   const pageCount = Math.max(1, Math.ceil(sortedMaterials.length / PAGE_SIZE))
   const visiblePage = Math.min(page, pageCount)
-  const compactPages = useMemo(() => {
-    const pages = new Set([1, pageCount])
-    for (let p = visiblePage - 1; p <= visiblePage + 1; p += 1) {
-      if (p >= 1 && p <= pageCount) pages.add(p)
-    }
-    return [...pages].sort((a, b) => a - b)
-  }, [visiblePage, pageCount])
   const pageItems = sortedMaterials.slice((visiblePage - 1) * PAGE_SIZE, visiblePage * PAGE_SIZE)
   const menuMaterial = pageItems.find((material) => material.id === openMenuId)
   const firstItem = sortedMaterials.length === 0 ? 0 : (visiblePage - 1) * PAGE_SIZE + 1
@@ -258,13 +250,8 @@ function BahanBaku({ materials, setMaterials, reload }) {
 
   async function confirmDelete() {
     if (!pendingDelete) return
-    try {
-      await api.updateMaterial(pendingDelete.id, { active: false })
-      await reload()
-    } catch (error) {
-      notify({ type: 'error', title: 'Gagal mengarsipkan', message: error.message })
-      return
-    }
+    const archived = await archiveMaterial(pendingDelete.id)
+    if (!archived) return
     notify({
       type: 'success',
       title: 'Berhasil diarsipkan',
@@ -322,6 +309,10 @@ function BahanBaku({ materials, setMaterials, reload }) {
             <span>Total Bahan: <strong>{activeMaterials.length}</strong></span>
           </p>
         </div>
+
+        <p className="materials-scroll-hint">
+          Geser tabel ke samping untuk melihat kolom lainnya.
+        </p>
 
         <div className="materials-table-scroll" ref={materialsTableRef} tabIndex={-1}>
           <table className="materials-table">
@@ -383,21 +374,17 @@ function BahanBaku({ materials, setMaterials, reload }) {
           <p>Menampilkan <strong>{firstItem}–{lastItem}</strong> dari <strong>{sortedMaterials.length}</strong> bahan baku</p>
           <nav aria-label="Navigasi halaman daftar bahan baku" className="materials-page-controls">
             <button type="button" disabled={visiblePage <= 1} onClick={() => setPage(visiblePage - 1)}>Sebelumnya</button>
-            {compactPages.map((pageNumber, index) => (
-              <Fragment key={pageNumber}>
-                {index > 0 && pageNumber - compactPages[index - 1] > 1 && (
-                  <span className="page-ellipsis" aria-hidden="true">…</span>
-                )}
-                <button
-                  type="button"
-                  className={pageNumber === visiblePage ? 'current' : ''}
-                  aria-current={pageNumber === visiblePage ? 'page' : undefined}
-                  aria-label={`Halaman ${pageNumber}`}
-                  onClick={() => setPage(pageNumber)}
-                >
-                  {pageNumber}
-                </button>
-              </Fragment>
+            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+              <button
+                type="button"
+                key={pageNumber}
+                className={pageNumber === visiblePage ? 'current' : ''}
+                aria-current={pageNumber === visiblePage ? 'page' : undefined}
+                aria-label={`Halaman ${pageNumber}`}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
             ))}
             <button type="button" disabled={visiblePage >= pageCount} onClick={() => setPage(visiblePage + 1)}>Berikutnya</button>
           </nav>
@@ -437,7 +424,7 @@ function BahanBaku({ materials, setMaterials, reload }) {
         {pendingDelete && (
           <>
             <h2 id="delete-material-title">Hapus bahan baku?</h2>
-            <p>Bahan “{pendingDelete.name}” akan dihapus dari daftar aktif. Data tetap tersimpan di database agar referensi riwayat transaksi terjaga.</p>
+            <p>Bahan “{pendingDelete.name}” akan dihapus dari daftar aktif. Data bahan disimpan dalam mock state agar referensi riwayat tetap terjaga.</p>
             <div className="materials-dialog-actions">
               <button ref={cancelDialogButtonRef} type="button" className="materials-cancel-button" onClick={closeDeleteDialog}>Batal</button>
               <button type="button" className="materials-delete-button" onClick={confirmDelete}>Ya, Hapus</button>

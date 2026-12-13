@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import MaterialForm from '../components/materials/MaterialForm'
 
-function EditBahanBaku({ materials, setMaterials, reload }) {
+function EditBahanBaku({ materials, saveMaterial }) {
   const { materialId } = useParams()
   const material = materials.find((item) => item.id === materialId && item.active)
 
@@ -21,8 +21,7 @@ function EditBahanBaku({ materials, setMaterials, reload }) {
       mode="edit"
       material={material}
       materials={materials}
-      setMaterials={setMaterials}
-      reload={reload}
+      saveMaterial={saveMaterial}
     />
   )
 }

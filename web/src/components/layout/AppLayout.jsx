@@ -1,5 +1,6 @@
 
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useState } from 'react'
 import {
   LayoutDashboard,
   Package,
@@ -7,7 +8,10 @@ import {
   ArrowUpFromLine,
   History,
   Bot,
+  LogOut,
 } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import LogoutConfirmation from '../auth/LogoutConfirmation'
 
 import logoBangJun from '../../assets/logo-bang-jun.png'
 
@@ -55,6 +59,9 @@ const pageTitles = {
 
 function AppLayout() {
   const location = useLocation()
+  const navigate = useNavigate()
+  const { signOut } = useAuth()
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const materialRoute = location.pathname.match(/^\/bahan-baku(?:\/([^/]+))?(?:\/(edit))?$/)
   const transactionDetailRoute = location.pathname.match(/^\/riwayat-transaksi\/([^/]+)$/)
   let breadcrumbs = [{ label: 'Beranda', to: '/' }]
@@ -73,6 +80,12 @@ function AppLayout() {
     breadcrumbs.push({ label: pageTitles[location.pathname] || 'Halaman' })
   }
   const currentPage = breadcrumbs[breadcrumbs.length - 1].label
+
+  function confirmLogout() {
+    signOut()
+    setLogoutDialogOpen(false)
+    navigate('/login', { replace: true })
+  }
 
   return (
     <div className="app-layout">
@@ -125,6 +138,14 @@ function AppLayout() {
 
         {/* Sidebar Footer */}
         <div className="sidebar-footer">
+          <button
+            type="button"
+            className="sidebar-logout-button"
+            onClick={() => setLogoutDialogOpen(true)}
+          >
+            <LogOut size={16} aria-hidden="true" />
+            <span>Logout</span>
+          </button>
           <p>Sistem Informasi Manajemen Stok</p>
           <p>Kedai Bang Jun © 2026</p>
         </div>
@@ -162,6 +183,12 @@ function AppLayout() {
         </div>
 
       </main>
+
+        <LogoutConfirmation
+          open={logoutDialogOpen}
+          onCancel={() => setLogoutDialogOpen(false)}
+          onConfirm={confirmLogout}
+        />
 
     </div>
   )

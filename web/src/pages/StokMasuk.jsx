@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowDownToLine, Info } from 'lucide-react'
 import { useToast } from '../components/ui/ToastProvider'
-import { api } from '../api'
-import { containsEmoji } from '../validation'
 
 const WITA_TIME_ZONE = 'Asia/Makassar'
 
@@ -29,7 +27,7 @@ function formatStock(value) {
   return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(value)
 }
 
-function StokMasuk({ materials, setMaterials, stockTransactions, setStockTransactions, reload }) {
+function StokMasuk({ materials, recordStockIn }) {
   const [initialDateTime] = useState(getWitaDateTime)
   const [materialId, setMaterialId] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -61,25 +59,19 @@ function StokMasuk({ materials, setMaterials, stockTransactions, setStockTransac
     if (!date) nextErrors.date = 'Tanggal transaksi wajib diisi.'
     if (!time) nextErrors.time = 'Waktu transaksi wajib diisi.'
     if (notes.length > 250) nextErrors.notes = 'Keterangan maksimal 250 karakter.'
-    else if (containsEmoji(notes)) nextErrors.notes = 'Keterangan tidak boleh mengandung emoji.'
 
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    try {
-      await api.stockIn({
-        materialId: selectedMaterial.id,
-        quantity: parsedQuantity,
-        unit: selectedMaterial.unit,
-        date,
-        time,
-        notes: notes.trim(),
-      })
-      await reload()
-    } catch (error) {
-      notify({ type: 'error', title: 'Gagal menyimpan', message: error.message })
-      return
-    }
+    const saved = await recordStockIn({
+      materialId: selectedMaterial.id,
+      quantity: parsedQuantity,
+      unit: selectedMaterial.unit,
+      date,
+      time,
+      notes: notes.trim(),
+    })
+    if (!saved) return
 
     notify({
       type: 'success',

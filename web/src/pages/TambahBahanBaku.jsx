@@ -1,12 +1,11 @@
 import MaterialForm from '../components/materials/MaterialForm'
 
-function TambahBahanBaku({ materials, setMaterials, reload }) {
+function TambahBahanBaku({ materials, saveMaterial }) {
   return (
     <MaterialForm
       mode="add"
       materials={materials}
-      setMaterials={setMaterials}
-      reload={reload}
+      saveMaterial={saveMaterial}
     />
   )
 }

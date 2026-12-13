@@ -6,9 +6,9 @@ import {
 } from 'lucide-react'
 
 import { Link } from 'react-router'
+import DashboardCharts from '../components/dashboard/DashboardCharts'
 
 import {
-  chartPanels,
   getDashboardSummary,
   getDashboardAttentionItems,
   getDashboardTransactions,
@@ -33,7 +33,7 @@ function formatTransactionDateTime(date, time) {
     return `${formattedDate}, ${String(hour12).padStart(2, '0')}:${match[2]} ${period} WITA`
 }
 
-function Dashboard({ materials, stockTransactions }) {
+function Dashboard({ materials, stockTransactions, stockStatusHistory = [] }) {
   const summaryData = getDashboardSummary(materials)
   const attentionItems = getDashboardAttentionItems(materials)
   const recentTransactions = getDashboardTransactions(stockTransactions)
@@ -105,43 +105,11 @@ function Dashboard({ materials, stockTransactions }) {
         </section>
 
 
-        {/* Visualization Panels */}
-        <section className="dashboard-visualizations">
-        {chartPanels.map((panel) => (
-            <div
-            key={panel.id}
-            className="dashboard-visual-card"
-            >
-            <div className="dashboard-visual-header">
-                <div>
-                <h2 className="dashboard-visual-title">
-                    {panel.title}
-                </h2>
-
-                <p className="dashboard-visual-description">
-                    {panel.description}
-                </p>
-                </div>
-            </div>
-
-            <div className="dashboard-visual-empty">
-                <div className="dashboard-visual-empty-content">
-                <div className="dashboard-visual-empty-icon">
-                    <span>—</span>
-                </div>
-
-                <p className="dashboard-visual-empty-title">
-                    {panel.emptyTitle}
-                </p>
-
-                <p className="dashboard-visual-empty-description">
-                    {panel.emptyDescription}
-                </p>
-                </div>
-            </div>
-            </div>
-        ))}
-        </section>
+        {/* Interactive visualization panels */}
+        <DashboardCharts
+          stockTransactions={stockTransactions}
+          stockStatusHistory={stockStatusHistory}
+        />
 
         {/* Inventory Attention */}
         <section className="dashboard-attention">
