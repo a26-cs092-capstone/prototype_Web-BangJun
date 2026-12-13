@@ -2,9 +2,8 @@
 // Credentials live in PostgreSQL (app_users), sessions in app_sessions.
 import crypto from 'node:crypto'
 import { Router } from 'express'
-import { supabase } from './store.js'
+import { query } from './store.js'
 
-const { request } = supabase
 const SESSION_DAYS = 7
 const DEFAULT_USER = { username: 'admin', password: 'admin123', displayName: 'Bang Jun' }
 
@@ -23,15 +22,12 @@ function verifyPassword(password, stored) {
 
 async function findSession(token) {
   if (!token) return null
-  const rows = (await request('app_sessions', {
-    params: {
-      select: 'token,username,expires_at',
-      token: `eq.${token}`,
-      expires_at: `gt.${new Date().toISOString()}`,
-      limit: 1,
-    },
-  })).data
-  return rows?.[0] || null
+  const rows = await query(
+    `select token, username, expires_at from app_sessions
+     where token = $1 and expires_at > now() limit 1`,
+    [token],
+  )
+  return rows[0] || null
 }
 
 export async function requireAuth(req, res, next) {
@@ -49,18 +45,12 @@ export async function requireAuth(req, res, next) {
 }
 
 export async function seedAuth() {
-  const existing = await request('app_users', {
-    params: { select: 'username', username: `eq.${DEFAULT_USER.username}`, limit: 1 },
-  })
-  if (existing.data?.length) return { seeded: false, username: DEFAULT_USER.username }
-  await request('app_users', {
-    method: 'POST',
-    body: {
-      username: DEFAULT_USER.username,
-      display_name: DEFAULT_USER.displayName,
-      password_hash: hashPassword(DEFAULT_USER.password),
-    },
-  })
+  const existing = await query('select username from app_users where username = $1 limit 1', [DEFAULT_USER.username])
+  if (existing.length) return { seeded: false, username: DEFAULT_USER.username }
+  await query(
+    'insert into app_users (username, display_name, password_hash) values ($1, $2, $3)',
+    [DEFAULT_USER.username, DEFAULT_USER.displayName, hashPassword(DEFAULT_USER.password)],
+  )
   return { seeded: true, username: DEFAULT_USER.username }
 }
 
@@ -73,19 +63,19 @@ authRouter.post('/login', async (req, res, next) => {
     if (!username || !password) {
       return res.status(400).json({ error: 'Nama pengguna dan kata sandi wajib diisi.' })
     }
-    const users = (await request('app_users', {
-      params: { select: 'username,display_name,password_hash', username: `eq.${username}`, limit: 1 },
-    })).data
-    const user = users?.[0]
+    const user = (await query(
+      'select username, display_name, password_hash from app_users where username = $1 limit 1',
+      [username],
+    ))[0]
     if (!user || !verifyPassword(password, user.password_hash)) {
       return res.status(401).json({ error: 'Nama pengguna atau kata sandi salah.' })
     }
     const token = crypto.randomBytes(32).toString('hex')
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString()
-    await request('app_sessions', {
-      method: 'POST',
-      body: { token, username: user.username, expires_at: expiresAt },
-    })
+    await query(
+      'insert into app_sessions (token, username, expires_at) values ($1, $2, $3)',
+      [token, user.username, expiresAt],
+    )
     res.json({
       token,
       expiresAt,
@@ -98,14 +88,10 @@ authRouter.post('/login', async (req, res, next) => {
 
 authRouter.get('/me', requireAuth, async (req, res, next) => {
   try {
-    const rows = (await request('app_users', {
-      params: {
-        select: 'username,display_name',
-        username: `eq.${req.user.username}`,
-        limit: 1,
-      },
-    })).data
-    const user = rows?.[0]
+    const user = (await query(
+      'select username, display_name from app_users where username = $1 limit 1',
+      [req.user.username],
+    ))[0]
     if (!user) return res.status(401).json({ error: 'Pengguna tidak ditemukan.' })
     res.json({ username: user.username, displayName: user.display_name || user.username })
   } catch (e) {
@@ -115,10 +101,7 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
 
 authRouter.post('/logout', requireAuth, async (req, res, next) => {
   try {
-    await request('app_sessions', {
-      method: 'DELETE',
-      params: { token: `eq.${req.sessionToken}` },
-    })
+    await query('delete from app_sessions where token = $1', [req.sessionToken])
     res.json({ ok: true })
   } catch (e) {
     next(e)

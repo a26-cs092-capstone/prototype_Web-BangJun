@@ -1,7 +1,11 @@
+// Data access for the Kedai Bang Jun prototype.
+// Talks to PostgreSQL directly (Supabase pooler or a local database).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import pg from 'pg'
 
+const { Pool } = pg
 const here = path.dirname(fileURLToPath(import.meta.url))
 const envPath = path.join(here, '..', '.env')
 
@@ -16,116 +20,151 @@ function loadEnv() {
 }
 
 const env = loadEnv()
-const BASE = process.env.SUPABASE_URL || env.SUPABASE_URL
-const KEY = process.env.SUPABASE_SERVICE_KEY || env.SUPABASE_SERVICE_KEY
-if (!BASE || !KEY) throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_KEY harus ada di .env')
+const connectionString = process.env.DATABASE_URL || env.DATABASE_URL
+if (!connectionString) throw new Error('DATABASE_URL harus ada di .env atau environment.')
 
-async function request(table, { method = 'GET', params = {}, body, count = false } = {}) {
-  const url = new URL(`${BASE}/rest/v1/${table}`)
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v))
-  }
-  const headers = {
-    apikey: KEY,
-    Authorization: `Bearer ${KEY}`,
-    'Content-Type': 'application/json',
-  }
-  if (count) headers.Prefer = 'count=exact'
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  const text = await res.text()
-  if (!res.ok) throw new Error(`Supabase ${res.status}: ${text.slice(0, 200)}`)
-  let data = null
-  try { data = text ? JSON.parse(text) : null } catch { data = text }
-  return { data, range: res.headers.get('content-range') }
+// Return DATE columns as plain YYYY-MM-DD strings instead of JS Date objects.
+pg.types.setTypeParser(1082, (value) => value)
+
+const remote = /supabase|pooler\.supabase/i.test(connectionString)
+export const pool = new Pool({
+  connectionString,
+  max: Number(process.env.DB_POOL_MAX || 5),
+  ssl: remote ? { rejectUnauthorized: false } : undefined,
+})
+
+export async function query(text, params = []) {
+  const result = await pool.query(text, params)
+  return result.rows
 }
 
-export const supabase = { request }
+const MATERIAL_COLUMNS = [
+  'ingredient_id', 'ingredient_name', 'category', 'item_type', 'source_type',
+  'purchase_unit_interview', 'stock_unit', 'is_stockable', 'unit_basis',
+  'verification_status', 'data_source', 'is_synthetic', 'notes', 'stok_minimum',
+  'is_aktif', 'updated_at',
+]
+
+const TRANSACTION_COLUMNS = [
+  'transaction_id', 'transaction_date', 'ingredient_id', 'transaction_type',
+  'quantity', 'unit', 'reason', 'data_source', 'is_synthetic', 'assumption_id',
+  'notes', 'transaction_time',
+]
+
+function pickColumns(row, allowed) {
+  return Object.entries(row).filter(([key]) => allowed.includes(key))
+}
 
 export async function listMaterials() {
-  return (await request('v_stok_bahan', { params: { select: '*', order: 'ingredient_id.asc' } })).data
+  return query('select * from v_stok_bahan order by ingredient_id')
 }
 
 export async function getMaterial(id) {
-  const rows = (await request('v_stok_bahan', { params: { select: '*', ingredient_id: `eq.${id}`, limit: 1 } })).data
-  return rows?.[0] || null
+  return (await query('select * from v_stok_bahan where ingredient_id = $1 limit 1', [id]))[0] || null
 }
 
 export async function getHistory(id) {
-  return (await request('v_riwayat_stok', {
-    params: {
-      select: '*', ingredient_id: `eq.${id}`,
-      order: 'transaction_date.desc,transaction_id.desc', limit: 20,
-    },
-  })).data
+  return query(
+    `select * from v_riwayat_stok
+     where ingredient_id = $1
+     order by transaction_date desc, transaction_id desc
+     limit 20`,
+    [id],
+  )
+}
+
+function nextId(rows, key, prefix, width) {
+  const last = rows[0]?.[key] || `${prefix}${'0'.repeat(width)}`
+  const n = Number(String(last).replace(/\D/g, '')) + 1
+  return `${prefix}${String(n).padStart(width, '0')}`
 }
 
 export async function nextMaterialId() {
-  const rows = (await request('bahan_baku', { params: { select: 'ingredient_id', order: 'ingredient_id.desc', limit: 1 } })).data
-  const last = rows?.[0]?.ingredient_id || 'B000'
-  return `B${String(Number(String(last).replace(/\D/g, '')) + 1).padStart(3, '0')}`
+  const rows = await query('select ingredient_id from bahan_baku order by ingredient_id desc limit 1')
+  return nextId(rows, 'ingredient_id', 'B', 3)
 }
 
 export async function nextTransactionId() {
-  const rows = (await request('transaksi_stok', { params: { select: 'transaction_id', order: 'transaction_id.desc', limit: 1 } })).data
-  const last = rows?.[0]?.transaction_id || 'TX000000'
-  return `TX${String(Number(String(last).replace(/\D/g, '')) + 1).padStart(6, '0')}`
+  const rows = await query('select transaction_id from transaksi_stok order by transaction_id desc limit 1')
+  return nextId(rows, 'transaction_id', 'TX', 6)
 }
 
 export async function createMaterial(row) {
-  return (await request('bahan_baku', { method: 'POST', body: row, params: { select: '*' } })).data?.[0]
+  const entries = pickColumns(row, MATERIAL_COLUMNS)
+  if (entries.length === 0) return null
+  const columns = entries.map(([key]) => key)
+  const values = entries.map(([, value]) => value)
+  const placeholders = values.map((_, index) => `$${index + 1}`)
+  return (await query(
+    `insert into bahan_baku (${columns.join(', ')}) values (${placeholders.join(', ')}) returning *`,
+    values,
+  ))[0]
 }
 
 export async function updateMaterial(id, patch) {
-  return (await request('bahan_baku', {
-    method: 'PATCH', params: { ingredient_id: `eq.${id}`, select: '*' }, body: patch,
-  })).data?.[0]
+  const entries = pickColumns(patch, MATERIAL_COLUMNS)
+  if (entries.length === 0) return getMaterial(id)
+  const sets = entries.map(([key], index) => `${key} = $${index + 2}`)
+  const values = entries.map(([, value]) => value)
+  return (await query(
+    `update bahan_baku set ${sets.join(', ')} where ingredient_id = $1 returning *`,
+    [id, ...values],
+  ))[0]
 }
 
 export async function listTransactions({ search, type, from, to, page, pageSize }) {
-  const params = { select: '*', order: 'transaction_date.desc,transaction_id.desc', limit: pageSize, offset: (page - 1) * pageSize }
-  if (type) params.transaction_type = `eq.${type}`
-  if (from) params.transaction_date = `gte.${from}`
-  if (to) params.transaction_date = `lte.${to}`
+  const conditions = []
+  const values = []
+  if (type) {
+    values.push(type)
+    conditions.push(`transaction_type = $${values.length}`)
+  }
+  if (from) {
+    values.push(from)
+    conditions.push(`transaction_date >= $${values.length}`)
+  }
+  if (to) {
+    values.push(to)
+    conditions.push(`transaction_date <= $${values.length}`)
+  }
   if (search) {
-    const term = String(search).replace(/[%,()]/g, ' ')
-    params.or = `(ingredient_name.ilike.*${term}*,notes.ilike.*${term}*)`
+    values.push(`%${String(search).replace(/[%_]/g, ' ')}%`)
+    conditions.push(`(ingredient_name ilike $${values.length} or coalesce(notes, '') ilike $${values.length})`)
   }
-  const first = await request('v_riwayat_stok', { params, count: true })
-  const total = Number(String(first.range || '').split('/')[1]) || 0
-  let items = first.data || []
-  const CAP = 1000
-  if (items.length === CAP && params.limit > CAP) {
-    while (items.length < total && items.length < params.limit) {
-      const nextParams = { ...params, offset: (params.offset || 0) + items.length }
-      const chunk = await request('v_riwayat_stok', { params: nextParams })
-      if (!chunk.data || chunk.data.length === 0) break
-      items = items.concat(chunk.data)
-      if (chunk.data.length < CAP) break
-    }
-  }
-  return { items: items.slice(0, params.limit), total }
+  const where = conditions.length ? `where ${conditions.join(' and ')}` : ''
+
+  const total = Number((await query(`select count(*) as n from v_riwayat_stok ${where}`, values))[0].n)
+  const items = await query(
+    `select * from v_riwayat_stok ${where}
+     order by transaction_date desc, transaction_id desc
+     limit $${values.length + 1} offset $${values.length + 2}`,
+    [...values, pageSize, (page - 1) * pageSize],
+  )
+  return { items, total }
 }
 
 export async function getTransaction(id) {
-  const rows = (await request('v_riwayat_stok', { params: { select: '*', transaction_id: `eq.${id}`, limit: 1 } })).data
-  return rows?.[0] || null
+  return (await query('select * from v_riwayat_stok where transaction_id = $1 limit 1', [id]))[0] || null
 }
 
 export async function hasTransaction(ingredientId) {
-  const r = await request('transaksi_stok', { params: { select: 'transaction_id', ingredient_id: `eq.${ingredientId}`, limit: 1 } })
-  return (r.data || []).length > 0
+  return (await query('select 1 from transaksi_stok where ingredient_id = $1 limit 1', [ingredientId])).length > 0
 }
 
 export async function createTransaction(row) {
-  return (await request('transaksi_stok', { method: 'POST', body: row, params: { select: '*' } })).data?.[0]
+  const entries = pickColumns(row, TRANSACTION_COLUMNS)
+  if (entries.length === 0) return null
+  const columns = entries.map(([key]) => key)
+  const values = entries.map(([, value]) => value)
+  const placeholders = values.map((_, index) => `$${index + 1}`)
+  return (await query(
+    `insert into transaksi_stok (${columns.join(', ')}) values (${placeholders.join(', ')}) returning *`,
+    values,
+  ))[0]
 }
 
 export async function dashboardSummary() {
-  const rows = (await request('v_stok_bahan', { params: { select: 'status,is_aktif' } })).data || []
+  const rows = await query('select status, is_aktif from v_stok_bahan')
   const counts = {}
   for (const r of rows) if (r.is_aktif) counts[r.status] = (counts[r.status] || 0) + 1
   return {
@@ -138,10 +177,10 @@ export async function dashboardSummary() {
 }
 
 export async function dashboardAttention() {
-  return (await request('v_stok_bahan', {
-    params: {
-      select: '*', is_aktif: 'eq.true',
-      status: 'in.(Menipis,Kritis)', order: 'ingredient_id.asc', limit: 8,
-    },
-  })).data
+  return query(
+    `select * from v_stok_bahan
+     where is_aktif = true and status in ('Menipis', 'Kritis')
+     order by ingredient_id
+     limit 8`,
+  )
 }
