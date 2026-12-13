@@ -6,3 +6,5 @@ data/*.db-*
 .DS_Store
 *.log
 .env
+.vercel
+.env*
