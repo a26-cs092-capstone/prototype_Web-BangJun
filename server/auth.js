@@ -24,9 +24,8 @@ function verifyPassword(password, stored) {
 async function findSession(token) {
   if (!token) return null
   const rows = await query(
-    `select s.token, s.username, u.role from app_sessions s
-     join app_users u on u.username = s.username
-     where s.token = $1 and s.expires_at > now() limit 1`,
+    `select token, username from app_sessions
+     where token = $1 and expires_at > now() limit 1`,
     [token],
   )
   return rows[0] || null
@@ -38,20 +37,11 @@ export async function requireAuth(req, res, next) {
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
     const session = await findSession(token)
     if (!session) return res.status(401).json({ error: 'Sesi tidak valid atau sudah berakhir.' })
-    req.user = { username: session.username, role: session.role }
+    req.user = { username: session.username }
     req.sessionToken = session.token
     next()
   } catch (e) {
     next(e)
-  }
-}
-
-export function requireRole(...roles) {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({ error: 'Akses ditolak untuk peran akun ini.' })
-    }
-    next()
   }
 }
 
@@ -79,7 +69,7 @@ authRouter.post('/login', async (req, res, next) => {
       return res.status(429).json({ error: 'Terlalu banyak percobaan login. Coba lagi 15 menit lagi.' })
     }
     const user = (await query(
-      'select username, display_name, password_hash, role from app_users where username = $1 limit 1',
+      'select username, display_name, password_hash from app_users where username = $1 limit 1',
       [username],
     ))[0]
     if (!user || !verifyPassword(password, user.password_hash)) {
@@ -96,7 +86,7 @@ authRouter.post('/login', async (req, res, next) => {
     res.json({
       token,
       expiresAt,
-      user: { username: user.username, displayName: user.display_name || user.username, role: user.role },
+      user: { username: user.username, displayName: user.display_name || user.username },
     })
   } catch (e) {
     next(e)
@@ -106,11 +96,11 @@ authRouter.post('/login', async (req, res, next) => {
 authRouter.get('/me', requireAuth, async (req, res, next) => {
   try {
     const user = (await query(
-      'select username, display_name, role from app_users where username = $1 limit 1',
+      'select username, display_name from app_users where username = $1 limit 1',
       [req.user.username],
     ))[0]
     if (!user) return res.status(401).json({ error: 'Pengguna tidak ditemukan.' })
-    res.json({ username: user.username, displayName: user.display_name || user.username, role: user.role })
+    res.json({ username: user.username, displayName: user.display_name || user.username })
   } catch (e) {
     next(e)
   }

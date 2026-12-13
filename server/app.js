@@ -25,15 +25,7 @@ app.disable('x-powered-by')
 app.use(securityHeaders)
 app.use(express.json({ limit: '1mb' }))
 app.use('/api/v1/auth', authRouter)
-app.use('/api/v1', requireAuth)
-app.use('/api/v1', (req, res, next) => {
-  const isMaterialWrite = req.method !== 'GET' && req.path.startsWith('/materials')
-  if (isMaterialWrite && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Hanya admin yang boleh mengubah data bahan baku.' })
-  }
-  next()
-})
-app.use('/api/v1', api)
+app.use('/api/v1', requireAuth, api)
 app.use('/api/health', (req, res) => res.json({ ok: true }))
 
 if (fs.existsSync(dist)) {
