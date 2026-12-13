@@ -3,6 +3,7 @@
 import crypto from 'node:crypto'
 import { Router } from 'express'
 import { query } from './store.js'
+import { clientIp, loginBlocked, recordLoginAttempt } from './security.js'
 
 const SESSION_DAYS = 7
 const DEFAULT_USER = { username: 'admin', password: 'admin123', displayName: 'Bang Jun' }
@@ -63,13 +64,19 @@ authRouter.post('/login', async (req, res, next) => {
     if (!username || !password) {
       return res.status(400).json({ error: 'Nama pengguna dan kata sandi wajib diisi.' })
     }
+    const ip = clientIp(req)
+    if (await loginBlocked(ip, username)) {
+      return res.status(429).json({ error: 'Terlalu banyak percobaan login. Coba lagi 15 menit lagi.' })
+    }
     const user = (await query(
       'select username, display_name, password_hash from app_users where username = $1 limit 1',
       [username],
     ))[0]
     if (!user || !verifyPassword(password, user.password_hash)) {
+      await recordLoginAttempt(ip, username, false)
       return res.status(401).json({ error: 'Nama pengguna atau kata sandi salah.' })
     }
+    await recordLoginAttempt(ip, username, true)
     const token = crypto.randomBytes(32).toString('hex')
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString()
     await query(

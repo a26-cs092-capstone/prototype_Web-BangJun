@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { listMaterials } from './store.js'
 import { api } from './api.js'
 import { authRouter, requireAuth, seedAuth } from './auth.js'
+import { securityHeaders } from './security.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
@@ -21,6 +22,7 @@ try {
 
 export const app = express()
 app.disable('x-powered-by')
+app.use(securityHeaders)
 app.use(express.json({ limit: '1mb' }))
 app.use('/api/v1/auth', authRouter)
 app.use('/api/v1', requireAuth, api)
