@@ -13,7 +13,9 @@ export const REASON_TO_FE = {
   STOK_AWAL: 'Stok awal',
   PEMBELIAN: 'Pembelian',
   PENGGUNAAN: 'Penggunaan operasional',
+  TERPAKAI: 'Penggunaan operasional',
   RUSAK_TERBUANG: 'Bahan rusak',
+  RUSAK: 'Bahan rusak',
 }
 
 const num = (v) => (v === null || v === undefined ? null : Number(v))
