@@ -1,3 +1,13 @@
+---
+title: Kedai Bang Jun
+emoji: 🍽️
+colorFrom: yellow
+colorTo: red
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Prototype Web Kedai Bang Jun
 
 Prototype frontend dan backend untuk Digitalisasi Pengelolaan Stok Bahan Baku Kedai Bang Jun (capstone Asah A26-CS092).
