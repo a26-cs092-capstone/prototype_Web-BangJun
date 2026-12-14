@@ -2306,8 +2306,15 @@ p {
 @media (max-width: 768px) {
   .transaction-history-table {
     width: 100%;
-    min-width: 100%;
-    white-space: nowrap;
+    min-width: 0;
+    table-layout: fixed;
+    white-space: normal;
+  }
+
+  .transaction-history-table th,
+  .transaction-history-table td {
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
   }
 }
 
