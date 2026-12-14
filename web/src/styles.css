@@ -1665,6 +1665,7 @@ p {
   flex-direction: column;
   gap: 24px;
   min-width: 0;
+  contain: layout;
 }
 
 .materials-heading {
@@ -2249,7 +2250,7 @@ p {
 }
 
 /* TRANSACTION HISTORY */
-.transaction-history-page { display: flex; min-width: 0; flex-direction: column; gap: 22px; }
+.transaction-history-page { display: flex; min-width: 0; flex-direction: column; gap: 22px; contain: layout; }
 .transaction-history-heading h1, .transaction-detail-heading h1 { font-family: var(--font-heading); font-size: 24px; line-height: 1.35; }
 .transaction-history-heading p, .transaction-detail-heading p { margin-top: 3px; color: var(--color-neutral-muted); font-size: 14px; }
 .transaction-history-card { min-width: 0; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: 0 1px 2px rgb(37 42 39 / 5%); }
