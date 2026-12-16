@@ -79,11 +79,27 @@ function AIAssistant({ materials = [] }) {
   async function send(text) {
     const value = String(text ?? question).trim()
     if (!value || busy) return
+    const stockSummary = {
+      total: activeMaterials.length,
+      risk: riskCount,
+      safe: safeCount,
+      watch: watchCount,
+      critical: activeMaterials
+        .filter((material) => ['Menipis', 'Kritis'].includes(material.status))
+        .slice(0, 8)
+        .map((material) => ({
+          name: material.name,
+          stock: material.currentStock,
+          unit: material.unit,
+          minimum: material.minimumStock,
+          status: material.status,
+        })),
+    }
     setMessages((current) => [...current, { role: 'user', text: value }])
     setQuestion('')
     setBusy(true)
     try {
-      const result = await api.aiAssistant({ question: value })
+      const result = await api.aiAssistant({ question: value, stockSummary })
       setMessages((current) => [...current, {
         role: 'assistant',
         text: result?.answer || 'Asisten tidak mengembalikan jawaban.',

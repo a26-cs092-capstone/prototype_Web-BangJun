@@ -45,6 +45,7 @@ aiRouter.post('/assistant', async (req, res, next) => {
       body: {
         question: String(req.body?.question || ''),
         features: req.body?.features || null,
+        stock_summary: req.body?.stockSummary || null,
       },
     }))
   } catch (e) { next(e) }
