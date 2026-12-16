@@ -84,6 +84,13 @@ function AIAssistant({ materials = [] }) {
       risk: riskCount,
       safe: safeCount,
       watch: watchCount,
+      materials: activeMaterials.map((material) => ({
+        name: material.name,
+        stock: material.currentStock,
+        unit: material.unit,
+        minimum: material.minimumStock,
+        status: material.status,
+      })),
       critical: activeMaterials
         .filter((material) => ['Menipis', 'Kritis'].includes(material.status))
         .slice(0, 8)
