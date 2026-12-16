@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { listMaterials } from './store.js'
 import { api } from './api.js'
 import { authRouter, requireAuth, seedAuth } from './auth.js'
+import { aiRouter } from './ai.js'
 import { securityHeaders } from './security.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -25,7 +26,9 @@ app.disable('x-powered-by')
 app.use(securityHeaders)
 app.use(express.json({ limit: '1mb' }))
 app.use('/api/v1/auth', authRouter)
-app.use('/api/v1', requireAuth, api)
+app.use('/api/v1', requireAuth)
+app.use('/api/v1/ai', aiRouter)
+app.use('/api/v1', api)
 app.use('/api/health', (req, res) => res.json({ ok: true }))
 
 if (fs.existsSync(dist)) {

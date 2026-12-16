@@ -84,4 +84,8 @@ export const api = {
 
   summary: () => request('/dashboard/summary'),
   attention: () => request('/dashboard/attention'),
+
+  aiHealth: () => request('/ai/health'),
+  aiPredict: (features) => request('/ai/predict', { method: 'POST', body: { features } }),
+  aiAssistant: (payload) => request('/ai/assistant', { method: 'POST', body: payload }),
 }

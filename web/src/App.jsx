@@ -10,6 +10,7 @@ import EditBahanBaku from './pages/EditBahanBaku'
 import DetailBahanBaku from './pages/DetailBahanBaku'
 import RiwayatTransaksi from './pages/RiwayatTransaksi'
 import DetailTransaksi from './pages/DetailTransaksi'
+import AIAssistant from './pages/AIAssistant'
 import { ToastProvider, useToast } from './components/ui/ToastProvider'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/auth/ProtectedRoute'
@@ -173,7 +174,7 @@ function DataRoutes() {
 
         <Route
           path="/ai-assistant"
-          element={<Placeholder title="AI Stock Assistant" />}
+          element={<AIAssistant materials={materials} />}
         />
       </Route>
     </Routes>
