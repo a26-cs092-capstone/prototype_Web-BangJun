@@ -1,71 +1,59 @@
 # Prototype Web Kedai Bang Jun
 
-Prototype frontend dan backend untuk Digitalisasi Pengelolaan Stok Bahan Baku Kedai Bang Jun (capstone Asah A26-CS092).
+Prototype fullstack untuk Digitalisasi Pengelolaan Stok Bahan Baku Kedai Bang Jun
+(capstone Asah A26-CS092). Repo ini berisi frontend dan backend sekaligus.
 
-Data awal bersifat sintetis dari tim Data Science, bukan data operasional kedai.
+Data bersifat sintetis dari tim Data Science, bukan data operasional kedai.
+
+- Aplikasi: https://kedai-bang-jun.vercel.app
+- Layanan AI: https://prototype-ai-stock-assistant.vercel.app
+- Repo AI: [prototype-ai-stock-assistant](https://github.com/a26-cs092-capstone/prototype-ai-stock-assistant)
+- Repo data: [db-kedai-bang-jun-stok](https://github.com/a26-cs092-capstone/db-kedai-bang-jun-stok) dan [ds_kedai_bang_jun](https://github.com/a26-cs092-capstone/ds_kedai_bang_jun)
 
 ## Teknologi
 
-| Lapisan | Framework / library | Versi |
-|---|---|---|
-| Frontend | React | 19 |
-| Build tool | Vite | 8 |
-| Styling | Tailwind CSS | 4 |
-| Routing | React Router | 8 |
-| Ikon | Lucide React | tidak tercantum di package.json |
-| Grafik | Recharts | 3 (terpasang, belum dipakai) |
-| Backend | Express | 5 |
-| Database | Supabase PostgreSQL (PostgREST) | tidak ada nomor versi tetap |
-| Bahasa | JavaScript (ESM), Node.js 20+ | tidak ada nomor versi tetap |
+| Lapisan | Framework / library |
+|---|---|
+| Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 8, Lucide React |
+| Backend | Express 5 (Node.js 22+) |
+| Database | Supabase PostgreSQL (koneksi langsung via `pg`) |
+| AI | FastAPI (repo `prototype-ai-stock-assistant`) |
+| Hosting | Vercel (frontend + serverless backend), Supabase (database) |
 
-Struktur: `web/` berisi frontend dan `server/` berisi backend. Backend memakai Supabase REST untuk data produksi, bukan SQLite.
-
-## Isi
-
-- `web/`: frontend React 19, Vite 8, Tailwind 4 dari repo `web-kedai-bang-jun`.
-- `server/`: backend Express 5 dan `node:sqlite` bawaan Node.js 22.
-- `server/store.js`: lapisan akses data ke Supabase REST (PostgREST).
-- `server/schema.sql`: referensi schema SQLite lama. Schema produksi ada di repo database.
-- `server/prepare-supabase.js`: sekali jalan untuk mengisi `stok_minimum` demo.
-- `.env`: berisi `SUPABASE_URL` dan `SUPABASE_SERVICE_KEY`. File ini rahasia dan tidak di-commit.
+Struktur: `web/` berisi frontend, `server/` berisi backend, `api/index.js` adalah
+entry serverless Vercel.
 
 ## Menjalankan
 
-Butuh Node.js 20+ dan koneksi ke project Supabase `db-stok-bahan-baku-kedai-bang-jun`. Salin kredensial ke `.env`:
+Butuh Node.js 22+ dan connection string PostgreSQL Supabase. Buat `.env`:
 
 ```
-SUPABASE_URL=https://<ref>.supabase.co
-SUPABASE_SERVICE_KEY=<secret key>
+DATABASE_URL=postgresql://<user>:<password>@<host>:<port>/postgres
+AI_SERVICE_URL=http://localhost:8000
 ```
 
 Jangan pernah commit `.env`.
 
 ```bash
 npm install
-npm run build          # sekali, membuat web/dist
+npm run build          # build frontend ke web/dist
 npm start              # http://localhost:3000
 ```
 
-Untuk development:
+Development:
 
 ```bash
-npm run dev            # backend dengan auto-reload
-npm run dev --prefix web   # frontend Vite di port 5173 (proxies tidak diset; pakai build untuk review penuh)
+npm run dev              # backend auto-reload
+npm run dev --prefix web # frontend Vite di 5173 (proxy /api ke 3000)
 ```
 
-## Keputusan prototype
+## Autentikasi
 
-Hal yang belum disepakati tim dipilih sebagai berikut agar prototype bisa berjalan:
-
-1. Data awal: 16 bahan dan 1.417 transaksi sintetik dari tim Data Science dipakai sebagai demo.
-2. Nama bahan: memakai nama dari dataset (`Beras`, `Dada ayam`), bukan 28 nama fixture frontend.
-3. Bahan GROUP (`Bumbu-bumbu`, `Saus-saus`, `Sambal-sambal`) tetap ditampilkan di daftar bahan, tetapi tidak bisa ditransaksikan karena `is_stockable = false`.
-4. `stok_minimum`: dataset tidak punya nilai, jadi prototype memakai ambang demo di `server/db.js` (`DEMO_MINIMUM`). Ke-16 bahan dihitung, termasuk 3 kelompok GROUP.
-5. Aturan status: memakai aturan view database (`BELUM_DIATUR`, `Kritis` jika stok tidak lebih dari 50% minimum, `Menipis` jika tidak lebih dari minimum, `Normal` untuk sisanya).
-6. Alasan stok masuk: transaksi pertama untuk suatu bahan menjadi `STOK_AWAL`, berikutnya `PEMBELIAN`.
-7. Alasan stok keluar: dropdown frontend dengan 5 opsi dipetakan ke enum database (`PENGGUNAAN` atau `RUSAK_TERBUANG`).
-
-Rincian pemetaan atribut ada di `docs/attribute-mapping.md`.
+- Login di `/login` dengan akun di tabel `app_users` (default seed: `admin` / `admin123`).
+- Password disimpan dengan scrypt + salt, sesi berupa token acak di `app_sessions` (berlaku 7 hari).
+- Semua endpoint `/api/v1/*` selain login wajib `Authorization: Bearer <token>`.
+- Percobaan login dibatasi 10 kegagalan per 15 menit per IP atau username.
+- Respons memakai security headers (`X-Frame-Options`, `nosniff`, HSTS, dll.).
 
 ## API
 
@@ -73,6 +61,9 @@ Base URL: `/api/v1`
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
+| POST | `/auth/login` | `{username, password}` → token |
+| GET | `/auth/me` | profil sesi aktif |
+| POST | `/auth/logout` | hapus sesi |
 | GET | `/materials` | daftar bahan, stok, dan status |
 | GET | `/materials/:id` | detail bahan dan 20 transaksi terakhir |
 | POST | `/materials` | tambah bahan `{name, unit, minimumStock}` |
@@ -83,31 +74,29 @@ Base URL: `/api/v1`
 | POST | `/transactions/stock-out` | `{materialId, quantity, unit, reason, date, time, notes}` |
 | GET | `/dashboard/summary` | ringkasan jumlah per status |
 | GET | `/dashboard/attention` | bahan Menipis dan Kritis |
+| GET | `/ai/health` | status layanan AI |
+| POST | `/ai/predict` | `{features}` → prediksi status stok H+1 |
+| POST | `/ai/assistant` | `{question, stockSummary}` → jawaban asisten |
 
-Semua request dan response memakai nama field frontend. Backend yang menerjemahkan ke nama kolom database.
+Semua request dan response memakai nama field frontend; backend menerjemahkan ke
+nama kolom database.
 
-Validasi backend: bahan harus aktif dan `is_stockable`, satuan transaksi harus sama dengan satuan bahan, jumlah lebih dari nol, stok keluar tidak boleh melebihi saldo, dan pasangan jenis serta alasan harus valid.
+## Data
 
-## Akses dari luar
+- 69 bahan dan 4.800 transaksi sintetis dari tim Data Science.
+- Status stok dihitung view `v_stok_bahan`: `BELUM_DIATUR`, `Kritis` (<= 50% minimum),
+  `Menipis` (<= minimum), `Normal`.
+- `stok_minimum` memakai nilai demo untuk sebagian bahan.
 
-Aplikasi berjalan di `0.0.0.0:3000`. Untuk dibuka teman di luar jaringan, ada dua pilihan:
+## Deploy
 
-1. Port forwarding router. Buka port 3000 di router dan arahkan ke IP lokal PC ini. Perlu akses ke router dan IP public.
-2. Tunnel. Jalankan Cloudflare Quick Tunnel:
-
-```bash
-cloudflared tunnel --url http://localhost:3000
-```
-
-Perintah ini menghasilkan URL `https://<nama-acak>.trycloudflare.com` yang bisa dibagikan. URL berubah setiap kali tunnel dijalankan ulang.
-
-Prototype ini tidak punya autentikasi. Bagikan URL hanya kepada orang yang diberi izin dan matikan tunnel setelah selesai.
+- `vercel.json` mengatur build frontend dan function `api/index.js`.
+- Environment Vercel: `DATABASE_URL`, `AI_SERVICE_URL`.
+- Push ke `main` otomatis deploy produksi.
 
 ## Catatan
 
-- Dashboard masih menampilkan placeholder untuk dua panel grafik. Recharts belum dipakai.
-- Halaman AI Stock Assistant masih placeholder.
 - Data sintetik harus diganti sebelum dipakai operasional.
-- Backend memakai Supabase REST dengan service key, sehingga tabel bisa dibaca dan ditulis meskipun RLS aktif untuk publishable key.
-- Data awal di Supabase: 16 bahan dan 1.417 transaksi sintetik.
-- `stok_minimum` diisi nilai demo oleh `server/prepare-supabase.js`. 3 bahan GROUP tetap tampil tetapi tidak bisa ditransaksikan.
+- Ambang status dan stok minimum masih asumsi, belum dikonfirmasi pemilik kedai.
+- RLS Supabase aktif, tetapi backend memakai role database yang melewati RLS;
+  policy belum dibuat.
