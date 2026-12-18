@@ -88,6 +88,11 @@ nama kolom database.
   `Menipis` (<= minimum), `Normal`.
 - `stok_minimum` memakai nilai demo untuk sebagian bahan.
 
+## Pengujian
+
+- Laporan QA: `docs/QA_REPORT.md`
+- Suite API otomatis: `node qa/api-tests.mjs` (21 skenario, hasil terakhir di `qa/last-run.json`)
+
 ## Deploy
 
 - `vercel.json` mengatur build frontend dan function `api/index.js`.

@@ -1,0 +1,114 @@
+{
+  "base": "https://kedai-bang-jun.vercel.app",
+  "ranAt": "2026-12-18T01:17:03.286Z",
+  "total": 21,
+  "passed": 21,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Login dengan kredensial salah ditolak",
+      "status": "LULUS",
+      "detail": "HTTP 401, pesan kredensial salah"
+    },
+    {
+      "name": "Login valid mengembalikan token",
+      "status": "LULUS",
+      "detail": "token diterima untuk user admin"
+    },
+    {
+      "name": "Akses data tanpa token ditolak",
+      "status": "LULUS",
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "Security headers aktif",
+      "status": "LULUS",
+      "detail": "x-content-type-options=nosniff, x-frame-options=DENY, referrer-policy=no-referrer, permissions-policy=camera=(), microphone=(), geolocation=()"
+    },
+    {
+      "name": "Daftar bahan baku tampil",
+      "status": "LULUS",
+      "detail": "74 bahan"
+    },
+    {
+      "name": "Tambah bahan baku valid",
+      "status": "LULUS",
+      "detail": "dibuat B075 (QA Uji Otomatis 1797556598760)"
+    },
+    {
+      "name": "Ubah data bahan baku",
+      "status": "LULUS",
+      "detail": "B075 diubah namanya"
+    },
+    {
+      "name": "Tolak bahan dengan nama kosong",
+      "status": "LULUS",
+      "detail": "Nama bahan baku wajib diisi."
+    },
+    {
+      "name": "Tolak bahan dengan stok minimum negatif",
+      "status": "LULUS",
+      "detail": "Stok minimum harus angka nonnegatif."
+    },
+    {
+      "name": "Stok masuk menambah saldo",
+      "status": "LULUS",
+      "detail": "TX004811: saldo 0 -> 5"
+    },
+    {
+      "name": "Stok keluar mengurangi saldo",
+      "status": "LULUS",
+      "detail": "TX004812: saldo 5 -> 3"
+    },
+    {
+      "name": "Tolak stok keluar melebihi saldo",
+      "status": "LULUS",
+      "detail": "Stok tidak cukup. Tersedia 3 kg."
+    },
+    {
+      "name": "Tolak satuan yang tidak sesuai",
+      "status": "LULUS",
+      "detail": "Satuan harus kg."
+    },
+    {
+      "name": "Tolak transaksi tanpa tanggal/waktu",
+      "status": "LULUS",
+      "detail": "Tanggal transaksi tidak valid."
+    },
+    {
+      "name": "Riwayat transaksi memuat transaksi baru",
+      "status": "LULUS",
+      "detail": "12 transaksi cocok"
+    },
+    {
+      "name": "Dashboard summary mengikuti data",
+      "status": "LULUS",
+      "detail": "{\"total\":70,\"Normal\":6,\"Menipis\":1,\"Kritis\":7,\"BELUM_DIATUR\":56}"
+    },
+    {
+      "name": "Dashboard attention hanya Menipis/Kritis",
+      "status": "LULUS",
+      "detail": "8 bahan perlu perhatian"
+    },
+    {
+      "name": "AI predict dengan input valid",
+      "status": "LULUS",
+      "detail": "Menipis (68%)"
+    },
+    {
+      "name": "AI predict menolak input tidak valid",
+      "status": "LULUS",
+      "detail": "HTTP 422 dari validasi skema"
+    },
+    {
+      "name": "AI assistant menjawab dengan konteks stok",
+      "status": "LULUS",
+      "detail": "provider llm: Total bahan baku yang dipantau adalah 70 item."
+    },
+    {
+      "name": "Arsip bahan uji",
+      "status": "LULUS",
+      "detail": "B075 diarsipkan"
+    }
+  ]
+}
