@@ -1,7 +1,9 @@
 // Proxy to the Python AI service (prototype-ai-stock-assistant).
 import { Router } from 'express'
+import { loadEnv } from './store.js'
 
-const BASE = (process.env.AI_SERVICE_URL || '').replace(/\/+$/, '')
+const env = loadEnv()
+const BASE = (process.env.AI_SERVICE_URL || env.AI_SERVICE_URL || '').replace(/\/+$/, '')
 export const aiRouter = Router()
 
 async function forward(path, { method = 'POST', body } = {}) {
@@ -20,7 +22,10 @@ async function forward(path, { method = 'POST', body } = {}) {
   let data = null
   try { data = text ? JSON.parse(text) : null } catch { data = { error: text } }
   if (!response.ok) {
-    const error = new Error(data?.detail || data?.error || `Layanan AI menolak permintaan (${response.status}).`)
+    const detail = Array.isArray(data?.detail)
+      ? data.detail.map((item) => item?.msg || JSON.stringify(item)).join('; ')
+      : data?.detail
+    const error = new Error(detail || data?.error || `Layanan AI menolak permintaan (${response.status}).`)
     error.status = response.status
     throw error
   }

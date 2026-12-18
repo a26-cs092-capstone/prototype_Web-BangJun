@@ -43,5 +43,7 @@ if (fs.existsSync(dist)) {
 
 app.use((err, req, res, next) => {
   console.error('[kedai] error', err)
-  res.status(500).json({ error: 'Terjadi kesalahan pada server.' })
+  const status = Number(err.status || err.statusCode) || 500
+  if (status >= 500) return res.status(status).json({ error: 'Terjadi kesalahan pada server.' })
+  res.status(status).json({ error: err.message || 'Permintaan ditolak.' })
 })

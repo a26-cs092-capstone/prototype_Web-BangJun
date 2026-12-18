@@ -9,7 +9,7 @@ const { Pool } = pg
 const here = path.dirname(fileURLToPath(import.meta.url))
 const envPath = path.join(here, '..', '.env')
 
-function loadEnv() {
+export function loadEnv() {
   const out = {}
   if (!fs.existsSync(envPath)) return out
   for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
