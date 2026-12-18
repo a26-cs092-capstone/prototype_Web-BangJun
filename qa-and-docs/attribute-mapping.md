@@ -1,4 +1,4 @@
-# Pemetaan Atribut Frontend vs Database — Kedai Bang Jun
+# Pemetaan Atribut Frontend vs Database: Kedai Bang Jun
 
 Tujuan: backend bisa menyajikan data dalam bentuk yang dipakai frontend tanpa mengubah UI/UX, sementara database tetap memakai skema tim Data Science.
 

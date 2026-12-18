@@ -3,16 +3,16 @@
 Tanggal: 18 Desember 2026
 Lingkungan: produksi https://kedai-bang-jun.vercel.app (aplikasi fullstack Vercel + Supabase)
 Layanan AI: https://prototype-ai-stock-assistant.vercel.app
-Suite: `qa/api-tests.mjs` (otomatis, 21 skenario)
+Suite: `qa-and-docs/api-tests.mjs` (otomatis, 21 skenario)
 
 Cara menjalankan ulang:
 
 ```bash
-node qa/api-tests.mjs                       # produksi
-node qa/api-tests.mjs http://localhost:3000 # lokal
+node qa-and-docs/api-tests.mjs                       # produksi
+node qa-and-docs/api-tests.mjs http://localhost:3000 # lokal
 ```
 
-Hasil terakhir: **21/21 lulus, 0 gagal** (lihat `qa/last-run.json`).
+Hasil terakhir: **21/21 lulus, 0 gagal** (lihat `qa-and-docs/last-run.json`).
 
 ## Ringkasan
 

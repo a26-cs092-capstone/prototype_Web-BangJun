@@ -90,8 +90,8 @@ nama kolom database.
 
 ## Pengujian
 
-- Laporan QA: `docs/QA_REPORT.md`
-- Suite API otomatis: `node qa/api-tests.mjs` (21 skenario, hasil terakhir di `qa/last-run.json`)
+- Laporan QA: `qa-and-docs/QA_REPORT.md`
+- Suite API otomatis: `node qa-and-docs/api-tests.mjs` (21 skenario, hasil terakhir di `qa-and-docs/last-run.json`)
 
 ## Deploy
 
